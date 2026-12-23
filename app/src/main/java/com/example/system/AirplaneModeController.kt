@@ -4,6 +4,7 @@ import android.Manifest
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.app.ActivityManager
+import android.app.KeyguardManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -59,6 +60,8 @@ class AirplaneModeController(private val context: Context) {
             false
         }
     }
+
+    fun isKeyguardLocked(): Boolean = try { context.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true } catch (_: Exception) { false }
 
     fun hasWriteSecureSettings(): Boolean {
         return ContextCompat.checkSelfPermission(
@@ -253,6 +256,12 @@ class AirplaneModeController(private val context: Context) {
             }
 
             // 2. Accessibility route: press the real Quick Settings tile, then verify.
+            if (!useRootFallback && isKeyguardLocked() && (AirplaneAccessibilityService.instance != null || isAccessibilityEnabled())) {
+                return@withContext failure(
+                    enabled,
+                    "ما تبدّلش وضع الطائرة: الشاشة مقفلة، واللوحة السريعة ما تتفتحش فوق قفل الشاشة بهذه الطريقة. افتح قفل الشاشة وخلي التطبيق يعاود المحاولة وحدو؛ ما حسبناهاش دورة.",
+                )
+            }
             val service = AirplaneAccessibilityService.instance
             if (service != null) {
                 when (service.toggleViaQuickSettings(enabled) { isSystemAirplaneModeOn() }) {
