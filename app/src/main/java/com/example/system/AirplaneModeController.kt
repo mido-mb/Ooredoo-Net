@@ -317,7 +317,4 @@ class AirplaneAccessibilityService : AccessibilityService() {
     }
 }
 
-private object UnusedTagHolder {
-    const val TAG2 = "x"
-    }
-}
+
