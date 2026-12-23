@@ -24,7 +24,7 @@ data class SystemStatusSnapshot(
     val isSystemAirplaneOn: Boolean = false,
     val isBatteryExempt: Boolean = false,
     val hasWriteSecureSettings: Boolean = false,
-    val hasNotificationPermission: Boolean = true,
+    val hasNotificationPermission: Boolean = true, val isAccessibilityEnabled: Boolean = false, val isBackgroundRestricted: Boolean = false,
     val capability: AirplaneControlCapability = AirplaneControlCapability.ASSISTED_SETTINGS,
 )
 
@@ -80,7 +80,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             capability = controller.resolveCapability(prefs.useRootFallback),
         )
         // First-launch gentle battery permission prompt if not yet exempt
-        if (!didCheckFirstLaunchBattery && !system.isBatteryExempt && !prefs.batteryPromptShownOnce) {
+        if (false && !didCheckFirstLaunchBattery && !system.isBatteryExempt && !prefs.batteryPromptShownOnce) {
             didCheckFirstLaunchBattery = true
             _showBatteryPromptDialog.value = true
         }
@@ -117,7 +117,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             isSystemAirplaneOn = controller.isSystemAirplaneModeOn(),
             isBatteryExempt = controller.isIgnoringBatteryOptimizations(),
             hasWriteSecureSettings = controller.hasWriteSecureSettings(),
-            hasNotificationPermission = controller.hasNotificationPermission(),
+            hasNotificationPermission = controller.hasNotificationPermission(), isAccessibilityEnabled = controller.isAccessibilityEnabled(), isBackgroundRestricted = controller.isBackgroundRestricted(),
             capability = controller.resolveCapability(useRootFallback),
         )
     }
@@ -262,7 +262,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun batteryOptimizationIntent(): Intent = controller.buildBatteryOptimizationIntent()
 
-    fun airplaneSettingsIntent(): Intent = controller.buildAirplaneSettingsIntent()
+    fun airplaneSettingsIntent(): Intent = controller.buildAirplaneSettingsIntent() fun accessibilitySettingsIntent(): Intent = controller.buildAccessibilitySettingsIntent() fun appDetailsIntent(): Intent = controller.buildAppDetailsIntent() fun notificationSettingsIntent(): Intent = controller.buildNotificationSettingsIntent() fun batterySettingsIntent(): Intent = controller.buildBatterySettingsIntent()
 
     fun adbCommand(): String = controller.adbGrantCommand()
 
