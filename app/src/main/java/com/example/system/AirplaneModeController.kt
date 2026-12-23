@@ -1,6 +1,9 @@
 package com.example.system
 
 import android.Manifest
+import android.accessibilityservice.AccessibilityService
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -16,6 +19,9 @@ import kotlinx.coroutines.withContext
 enum class AirplaneControlCapability {
     /** App has WRITE_SECURE_SETTINGS granted (e.g. via ADB) and can toggle system airplane mode directly. */
     SECURE_SETTINGS,
+
+    /** User enabled accessibility service; presses the real Quick Settings airplane tile. */
+    ACCESSIBILITY,
 
     /** Root execution fallback enabled by user; invokes fixed connectivity shell command. */
     ROOT_SHELL,
@@ -79,6 +85,14 @@ class AirplaneModeController(private val context: Context) {
         }
     }
 
+    fun isAccessibilityEnabled(): Boolean = AirplaneAccessibilityService.isEnabled()
+
+    fun buildAccessibilitySettingsIntent(): Intent {
+        return Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+    }
+
     fun adbGrantCommand(): String {
         return "adb shell pm grant ${context.packageName} android.permission.WRITE_SECURE_SETTINGS"
     }
@@ -86,6 +100,7 @@ class AirplaneModeController(private val context: Context) {
     fun resolveCapability(useRootFallback: Boolean): AirplaneControlCapability {
         return when {
             hasWriteSecureSettings() -> AirplaneControlCapability.SECURE_SETTINGS
+            AirplaneAccessibilityService.isEnabled() -> AirplaneControlCapability.ACCESSIBILITY
             useRootFallback -> AirplaneControlCapability.ROOT_SHELL
             else -> AirplaneControlCapability.ASSISTED_SETTINGS
         }
@@ -137,7 +152,29 @@ class AirplaneModeController(private val context: Context) {
                 }
             }
 
-            // 2. Optional user-enabled Root shell toggle (strictly fixed literal commands)
+            // 2. Accessibility route (no ADB/root): press the real Quick Settings airplane tile
+            // and verify the system state actually changed before claiming success.
+            AirplaneAccessibilityService.instance?.let { service ->
+                val ok = service.toggleViaQuickSettings(enabled) { isSystemAirplaneModeOn() }
+                if (ok) {
+                    return@withContext ToggleResult(
+                        appliedDirectly = true,
+                        capabilityUsed = AirplaneControlCapability.ACCESSIBILITY,
+                        targetOn = enabled,
+                        message = if (enabled) "تم تفعيل وضع الطائرة عبر زر اللوحة السريعة" else "تم إيقاف وضع الطائرة عبر زر اللوحة السريعة",
+                    )
+                }
+                if (!useRootFallback) {
+                    return@withContext ToggleResult(
+                        appliedDirectly = false,
+                        capabilityUsed = AirplaneControlCapability.ACCESSIBILITY,
+                        targetOn = enabled,
+                        message = "ما تبدّلش وضع الطائرة: تأكد بلي زر وضع الطائرة ظاهر في اللوحة السريعة (اسحب من الأعلى ورتّب الأزرار)",
+                    )
+                }
+            }
+
+            // 3. Optional user-enabled Root shell toggle (strictly fixed literal commands)
             if (useRootFallback) {
                 val cmd = if (enabled) {
                     arrayOf("su", "-c", "cmd connectivity airplane-mode enable")
@@ -199,5 +236,88 @@ class AirplaneModeController(private val context: Context) {
 
     companion object {
         private const val TAG = "AirplaneModeController"
+    }
+}
+
+/**
+ * User-enabled accessibility service. A normal app cannot toggle airplane mode
+ * directly; this service only opens Quick Settings and presses the system airplane
+ * tile, then the caller verifies the system state changed.
+ */
+class AirplaneAccessibilityService : AccessibilityService() {
+
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        instance = this
+    }
+
+    override fun onDestroy() {
+        if (instance === this) instance = null
+        super.onDestroy()
+    }
+
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
+
+    override fun onInterrupt() = Unit
+
+    /** Returns true only when the system airplane state reaches [targetOn]. */
+    fun toggleViaQuickSettings(targetOn: Boolean, isOn: () -> Boolean): Boolean {
+        if (isOn() == targetOn) return true
+        if (!performGlobalAction(GLOBAL_ACTION_QUICK_SETTINGS)) return false
+        try {
+            repeat(30) {
+                Thread.sleep(150)
+                val root = rootInActiveWindow ?: return@repeat
+                val node = findAirplaneNode(root) ?: return@repeat
+                var clickable: AccessibilityNodeInfo? = node
+                while (clickable != null && !clickable.isClickable) {
+                    clickable = clickable.parent
+                }
+                if (clickable != null &&
+                    clickable.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                ) {
+                    repeat(20) {
+                        if (isOn() == targetOn) return true
+                        Thread.sleep(150)
+                    }
+                    return isOn() == targetOn
+                }
+            }
+            return false
+        } catch (_: Exception) {
+            return false
+        } finally {
+            performGlobalAction(GLOBAL_ACTION_BACK)
+        }
+    }
+
+    private fun findAirplaneNode(root: AccessibilityNodeInfo): AccessibilityNodeInfo? {
+        val needles = listOf("airplane", "flight mode", "وضع الطائرة", "mode avion", "avion")
+        val queue = ArrayDeque<AccessibilityNodeInfo>()
+        queue.add(root)
+        var visited = 0
+        while (queue.isNotEmpty() && visited < 600) {
+            val node = queue.removeFirst()
+            visited++
+            val label = listOfNotNull(node.text, node.contentDescription).joinToString(" ").lowercase()
+            if (needles.any { label.contains(it) }) return node
+            for (i in 0 until node.childCount) {
+                node.getChild(i)?.let { queue.add(it) }
+            }
+        }
+        return null
+    }
+
+    companion object {
+        @Volatile
+        var instance: AirplaneAccessibilityService? = null
+            private set
+
+        fun isEnabled(): Boolean = instance != null
+    }
+}
+
+private object UnusedTagHolder {
+    const val TAG2 = "x"
     }
 }
