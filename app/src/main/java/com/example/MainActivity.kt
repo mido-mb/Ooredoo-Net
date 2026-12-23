@@ -92,7 +92,7 @@ import com.example.ui.MainViewModel
 import com.example.ui.components.CustomDurationPickerDialog
 import com.example.ui.components.IntervalTimerPanel
 import com.example.ui.components.RadarAirplaneButton
-import com.example.ui.components.SetupBottomSheet
+import com.example.ui.components.PermissionsOnboardingDialog; import com.example.ui.components.SetupBottomSheet
 import com.example.ui.theme.AirplaneCyclerTheme
 import com.example.ui.theme.CockpitWhite
 import com.example.ui.theme.CrimsonBright
@@ -198,7 +198,7 @@ private fun AirplaneCyclerApp(
         viewModel.toggleCycling()
     }
 
-    // First-launch battery exemption dialog requested by the user
+    PermissionsOnboardingDialog(system = uiState.system, onRequestNotifications = requestNotifications, onOpenNotificationSettings = { try { context.startActivity(viewModel.notificationSettingsIntent()) } catch (_: Exception) { Toast.makeText(context, "تعذّر فتح إعدادات الإشعارات", Toast.LENGTH_SHORT).show() } }, onRequestBatteryExemption = requestBatteryExemption, onOpenBatterySettings = { try { context.startActivity(viewModel.batterySettingsIntent()) } catch (_: Exception) { Toast.makeText(context, "تعذّر فتح إعدادات البطارية", Toast.LENGTH_SHORT).show() } }, onOpenBackgroundSettings = { try { context.startActivity(viewModel.appDetailsIntent()) } catch (_: Exception) { Toast.makeText(context, "تعذّر فتح إعدادات التطبيق", Toast.LENGTH_SHORT).show() } }, onOpenAccessibilitySettings = { try { context.startActivity(viewModel.accessibilitySettingsIntent()) } catch (_: Exception) { Toast.makeText(context, "تعذّر فتح إعدادات إمكانية الوصول", Toast.LENGTH_SHORT).show() } }, onRefresh = { viewModel.refreshSystemStatus() })
     if (uiState.showBatteryPromptDialog && !uiState.system.isBatteryExempt) {
         AlertDialog(
             onDismissRequest = { viewModel.dismissBatteryPromptDialog() },
