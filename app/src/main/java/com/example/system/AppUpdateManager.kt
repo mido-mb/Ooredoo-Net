@@ -35,7 +35,7 @@ sealed interface UpdateCheckState {
  * Opens validated HTTPS download URLs via system Intent.ACTION_VIEW for Google Play policy compliance
  * (no dynamic code loading and no high-risk REQUEST_INSTALL_PACKAGES sideloading).
  */
-class AppUpdateManager(private val context: Context) {
+class AppUpdateManager(private val context: Context) {      companion object {         /** Fixed update source. Shown locked in settings; users cannot change it. */         const val UPDATE_REPOSITORY = "mido-mb/Ooredoo-Net"         const val UPDATE_FEED_URL =             "https://api.github.com/repos/mido-mb/Ooredoo-Net/releases/latest"     }
 
     private val httpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
@@ -59,8 +59,8 @@ class AppUpdateManager(private val context: Context) {
         return uri.scheme.equals("https", ignoreCase = true) && !uri.host.isNullOrBlank()
     }
 
-    suspend fun checkForUpdate(rawFeedUrl: String): UpdateCheckState = withContext(Dispatchers.IO) {
-        val trimmed = rawFeedUrl.trim()
+    suspend fun checkForUpdate(): UpdateCheckState = withContext(Dispatchers.IO) {
+        val trimmed = UPDATE_FEED_URL
         if (trimmed.isEmpty()) {
             return@withContext UpdateCheckState.NotConfigured(
                 currentVersion = "$currentVersionName ($currentVersionCode)",
