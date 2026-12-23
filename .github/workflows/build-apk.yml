@@ -17,8 +17,23 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Generate debug signing key for this build
-        run: keytool -genkeypair -v -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+      - name: Restore stable signing key (CI cache, never committed)
+        uses: actions/cache@v4
+        with:
+          path: debug.keystore
+          key: ooredoo-net-stable-signing-key-v1
+      - name: Generate signing key only on first build
+        env:
+          KEYSTORE_SECRET: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_SECRET" ]; then
+            echo "$KEYSTORE_SECRET" | base64 -d > debug.keystore
+            echo "Using signing key from CI secret"
+          elif [ -f debug.keystore ]; then
+            echo "Reusing stable signing key from CI cache"
+          else
+            keytool -genkeypair -v -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Ooredoo Net,O=MIDO,C=DZ"
+          fi
       - name: Build debug APK
         run: |
           echo "sdk.dir=$ANDROID_HOME" > local.properties
@@ -30,6 +45,17 @@ jobs:
           V=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts | head -1)
           echo "version=$V" >> "$GITHUB_OUTPUT"
           cp app/build/outputs/apk/debug/app-debug.apk "Ooredoo-Net-v$V.apk"
+      - name: Verify signing certificate fingerprints
+        run: |
+          APKSIGNER=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1)
+          for v in 1.1 1.2; do
+            if curl -fsSL -o /tmp/old-$v.apk "https://github.com/mido-mb/Ooredoo-Net/releases/download/v$v/Ooredoo-Net-v$v.apk"; then
+              echo "== published v$v =="
+              $APKSIGNER verify --print-certs /tmp/old-$v.apk | grep -i "SHA-256" || true
+            fi
+          done
+          echo "== this build v${{ steps.version.outputs.version }} =="
+          $APKSIGNER verify --print-certs "Ooredoo-Net-v${{ steps.version.outputs.version }}.apk" | grep -i "SHA-256"
       - uses: actions/upload-artifact@v4
         with:
           name: Ooredoo-Net-v${{ steps.version.outputs.version }}
