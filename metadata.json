@@ -1,6 +1,6 @@
 {
-  "name": "مبدل الطائرة",
-  "description": "زر أحمر متحرك لتشغيل وإيقاف وضع الطائرة تلقائياً بفاصل زمني قابل للضبط مع استثناء تحسين البطارية للعمل المستمر.",
+  "name": "Ooredoo Net",
+  "description": "زر أحمر متحرك لتشغيل وإيقاف وضع الطائرة تلقائياً بفاصل زمني قابل للضبط مع استثناء تحسين البطارية وعمل مستمر في الخلفية",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
