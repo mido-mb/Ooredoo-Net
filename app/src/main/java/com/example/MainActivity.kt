@@ -110,6 +110,8 @@ import com.example.ui.theme.WarningAmber
 import com.example.ui.theme.WarningAmberContainer
 
 class MainActivity : ComponentActivity() {
+    override fun onStart() { super.onStart(); AirplaneCycleService.uiVisible = true }
+    override fun onStop() { AirplaneCycleService.uiVisible = false; super.onStop() }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -857,6 +859,10 @@ private fun BottomStatusSection(
                     }
                 }
             }
+        }
+
+        Surface(shape = RoundedCornerShape(14.dp), color = WarningAmberContainer, modifier = Modifier.fillMaxWidth()) {
+            Text(text = "باش نكونو واضحين: بطريقة إمكانية الوصول، التطبيق يخدم في الخلفية بصح يفتح اللوحة السريعة في كل تبديل، يعني راح تشوفها قدامك وتقدر تقاطعك بصرياً وانت تستعمل الهاتف. التبديل الصامت 100% بلا ما يبان يحتاج صلاحية خاصة (WRITE_SECURE_SETTINGS) ولا Root. وإذا كانت الشاشة مقفلة، الضغطة تقدر تفشل: التطبيق ما يحسبهاش دورة، يقولك السبب، ويعاود المحاولة وحدو.", style = MaterialTheme.typography.bodyMedium, color = CockpitWhite, modifier = Modifier.padding(14.dp))
         }
 
         // Compact update footer link for discoverability
