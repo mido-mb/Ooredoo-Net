@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">مبدل الطائرة</string>
+    <string name="app_name">Ooredoo Net</string>
     <string name="status_connected">متصل بالشبكة</string>
     <string name="status_airplane_on">وضع الطائرة مُفعّل</string>
     <string name="status_airplane_off">وضع الطائرة مُوقَف</string>
