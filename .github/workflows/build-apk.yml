@@ -48,14 +48,14 @@ jobs:
       - name: Verify signing certificate fingerprints
         run: |
           APKSIGNER=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1)
-          for v in 1.1 1.2; do
+          for v in 1.3; do
             if curl -fsSL -o /tmp/old-$v.apk "https://github.com/mido-mb/Ooredoo-Net/releases/download/v$v/Ooredoo-Net-v$v.apk"; then
               echo "== published v$v =="
               $APKSIGNER verify --print-certs /tmp/old-$v.apk | grep -i "SHA-256" || true
             fi
           done
           echo "== this build v${{ steps.version.outputs.version }} =="
-          $APKSIGNER verify --print-certs "Ooredoo-Net-v${{ steps.version.outputs.version }}.apk" | grep -i "SHA-256"
+          NEW=$($APKSIGNER verify --print-certs "Ooredoo-Net-v${{ steps.version.outputs.version }}.apk" | grep -i "SHA-256" | head -1); OLD=$($APKSIGNER verify --print-certs /tmp/old-1.3.apk | grep -i "SHA-256" | head -1); echo "new: $NEW"; echo "v1.3: $OLD"; if [ -z "$OLD" ] || [ "$NEW" != "$OLD" ]; then echo "::error::Signing certificate does not match v1.3 - refusing to publish an update that cannot install over v1.3"; exit 1; fi; echo "Signing certificate matches v1.3 - installs over v1.3 without uninstalling"
       - uses: actions/upload-artifact@v4
         with:
           name: Ooredoo-Net-v${{ steps.version.outputs.version }}
@@ -69,4 +69,4 @@ jobs:
           body: |
             Ooredoo Net v${{ steps.version.outputs.version }}
 
-            زر يبدّل وضع الطائرة تلقائياً بفاصل زمني قابل للضبط، مع استثناء تحسين البطارية وعمل مستمر في الخلفية.
+            عند الدخول، التطبيق يطلب الأذونات وحدة بوحدة: الإشعارات، استثناء البطارية، العمل في الخلفية، وإمكانية الوصول، مع زر يفتح الإعدادات الصحيحة لكل إذن. يثبّت فوق v1.3 بلا حذف التطبيق القديم.
