@@ -116,7 +116,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             AirplaneCyclerTheme {
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                    AirplaneCyclerApp()
+                    MidoSplash { AirplaneCyclerApp() }
                 }
             }
         }
