@@ -154,7 +154,7 @@ class AirplaneCycleService : Service() {
                     enabled = currentTargetOn,
                     useRootFallback = useRootFallback,
                 )
-                if (vibrateOnToggle) triggerShortHaptic()
+                if (vibrateOnToggle && result.appliedDirectly) triggerShortHaptic()
 
                 val now = System.currentTimeMillis()
                 val newEntry = CycleLogEntry(
@@ -174,7 +174,7 @@ class AirplaneCycleService : Service() {
                         targetAirplaneOn = currentTargetOn,
                         remainingMillis = phaseDurationMs,
                         currentPhaseTotalMillis = phaseDurationMs,
-                        completedToggles = prev.completedToggles + 1,
+                        completedToggles = prev.completedToggles + if (result.appliedDirectly) 1 else 0,
                         elapsedMillis = now - sessionStartTime,
                         lastAppliedDirectly = result.appliedDirectly,
                         lastStatusMessage = result.message,
@@ -208,7 +208,7 @@ class AirplaneCycleService : Service() {
                     delay(minOf(100L, remaining))
                 }
 
-                currentTargetOn = !currentTargetOn
+                currentTargetOn = if (result.appliedDirectly) !currentTargetOn else !controller.isSystemAirplaneModeOn()
             }
         }
     }
