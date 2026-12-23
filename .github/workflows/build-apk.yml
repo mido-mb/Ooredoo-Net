@@ -34,6 +34,11 @@ jobs:
           else
             keytool -genkeypair -v -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Ooredoo Net,O=MIDO,C=DZ"
           fi
+      - name: Run unit tests (scheduling, failure, restore)
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          chmod +x gradlew
+          ./gradlew testDebugUnitTest --tests "com.example.CycleSchedulerTest" --tests "com.example.ExampleUnitTest" --no-daemon
       - name: Build debug APK
         run: |
           echo "sdk.dir=$ANDROID_HOME" > local.properties
@@ -48,14 +53,14 @@ jobs:
       - name: Verify signing certificate fingerprints
         run: |
           APKSIGNER=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1)
-          for v in 1.3; do
+          for v in 1.4; do
             if curl -fsSL -o /tmp/old-$v.apk "https://github.com/mido-mb/Ooredoo-Net/releases/download/v$v/Ooredoo-Net-v$v.apk"; then
               echo "== published v$v =="
               $APKSIGNER verify --print-certs /tmp/old-$v.apk | grep -i "SHA-256" || true
             fi
           done
           echo "== this build v${{ steps.version.outputs.version }} =="
-          NEW=$($APKSIGNER verify --print-certs "Ooredoo-Net-v${{ steps.version.outputs.version }}.apk" | grep -i "SHA-256" | head -1); OLD=$($APKSIGNER verify --print-certs /tmp/old-1.3.apk | grep -i "SHA-256" | head -1); echo "new: $NEW"; echo "v1.3: $OLD"; if [ -z "$OLD" ] || [ "$NEW" != "$OLD" ]; then echo "::error::Signing certificate does not match v1.3 - refusing to publish an update that cannot install over v1.3"; exit 1; fi; echo "Signing certificate matches v1.3 - installs over v1.3 without uninstalling"
+          NEW=$($APKSIGNER verify --print-certs "Ooredoo-Net-v${{ steps.version.outputs.version }}.apk" | grep -i "SHA-256" | head -1); OLD=$($APKSIGNER verify --print-certs /tmp/old-1.4.apk | grep -i "SHA-256" | head -1); echo "new: $NEW"; echo "v1.4: $OLD"; if [ -z "$OLD" ] || [ "$NEW" != "$OLD" ]; then echo "::error::Signing certificate does not match v1.4 - refusing to publish an update that cannot install over v1.4"; exit 1; fi; echo "Signing certificate matches v1.4 - installs over v1.4 without uninstalling"
       - uses: actions/upload-artifact@v4
         with:
           name: Ooredoo-Net-v${{ steps.version.outputs.version }}
@@ -69,4 +74,6 @@ jobs:
           body: |
             Ooredoo Net v${{ steps.version.outputs.version }}
 
-            عند الدخول، التطبيق يطلب الأذونات وحدة بوحدة: الإشعارات، استثناء البطارية، العمل في الخلفية، وإمكانية الوصول، مع زر يفتح الإعدادات الصحيحة لكل إذن. يثبّت فوق v1.3 بلا حذف التطبيق القديم.
+            عند الدخول، التطبيق يطلب الأذونات وحدة بوحدة: الإشعارات، استثناء البطارية، العمل في الخلفية، وإمكانية الوصول، مع زر يفتح الإعدادات الصحيحة لكل إذن. يثبّت فوق v1.4 بلا حذف التطبيق القديم.
+
+            إصلاحات الخلفية في v1.5: التوقيت ثابت من بداية الدورة بلا انحراف، الحالة والإعدادات محفوظة وترجع بعد ما النظام يقتل التطبيق، قفل الاستيقاظ يتجدد، العداد أخف في الخلفية، والتبديل الفاشل ما يتحسبش وما يبدلش الهدف ويتعاود مع ذكر السبب (مثلا الشاشة مقفلة). ملاحظة صريحة: بطريقة إمكانية الوصول اللوحة السريعة تفتح في كل تبديل وتقدر تقاطعك بصريا؛ التبديل الصامت يحتاج صلاحية خاصة ولا Root.
