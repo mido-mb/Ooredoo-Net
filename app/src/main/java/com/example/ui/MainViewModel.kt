@@ -85,9 +85,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             _showBatteryPromptDialog.value = true
         }
         // Optional auto-check for real updates when a valid HTTPS feed URL is configured
-        if (!didAutoCheckThisSession && prefs.autoCheckUpdates && prefs.updateFeedUrl.isNotBlank()) {
+        if (!didAutoCheckThisSession && prefs.autoCheckUpdates) {
             didAutoCheckThisSession = true
-            checkForUpdates(prefs.updateFeedUrl)
+            checkForUpdates()
         }
         MainUiState(
             prefs = prefs,
@@ -282,14 +282,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun checkForUpdates(urlOverride: String? = null) {
-        val feedUrl = (urlOverride ?: uiState.value.prefs.updateFeedUrl).trim()
+    fun checkForUpdates(@Suppress("UNUSED_PARAMETER") urlOverride: String? = null) { // argument ignored: feed is locked
+        // Feed is fixed in AppUpdateManager.UPDATE_FEED_URL and cannot be changed by the user.
         _updateState.value = UpdateCheckState.Checking
         viewModelScope.launch {
-            if (urlOverride != null) {
-                preferencesRepo.setUpdateFeedUrl(feedUrl)
+            if (false) {
+                preferencesRepo.setUpdateFeedUrl(AppUpdateManager.UPDATE_FEED_URL)
             }
-            _updateState.value = updateManager.checkForUpdate(feedUrl)
+            _updateState.value = updateManager.checkForUpdate()
         }
     }
 

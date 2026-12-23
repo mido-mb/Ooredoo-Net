@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import com.example.system.AppUpdateManager
 
 private val Context.cyclerDataStore: DataStore<Preferences> by preferencesDataStore(
     name = "airplane_cycler_prefs"
@@ -21,7 +22,7 @@ data class CyclerPreferences(
     val useRootFallback: Boolean = false,
     val vibrateOnToggle: Boolean = true,
     val batteryPromptShownOnce: Boolean = false,
-    val updateFeedUrl: String = "",
+    val updateFeedUrl: String = AppUpdateManager.UPDATE_FEED_URL,
     val autoCheckUpdates: Boolean = false,
 )
 
@@ -46,7 +47,7 @@ class PreferencesRepository(private val context: Context) {
             useRootFallback = prefs[Keys.USE_ROOT_FALLBACK] ?: false,
             vibrateOnToggle = prefs[Keys.VIBRATE_ON_TOGGLE] ?: true,
             batteryPromptShownOnce = prefs[Keys.BATTERY_PROMPT_SHOWN] ?: false,
-            updateFeedUrl = prefs[Keys.UPDATE_FEED_URL] ?: "",
+            updateFeedUrl = AppUpdateManager.UPDATE_FEED_URL, // fixed; any stored value is ignored
             autoCheckUpdates = prefs[Keys.AUTO_CHECK_UPDATES] ?: false,
         )
     }
@@ -99,7 +100,7 @@ class PreferencesRepository(private val context: Context) {
 
     suspend fun setUpdateFeedUrl(url: String) {
         context.cyclerDataStore.edit { prefs ->
-            prefs[Keys.UPDATE_FEED_URL] = url.trim()
+            prefs[Keys.UPDATE_FEED_URL] = AppUpdateManager.UPDATE_FEED_URL // locked, not user-editable
         }
     }
 

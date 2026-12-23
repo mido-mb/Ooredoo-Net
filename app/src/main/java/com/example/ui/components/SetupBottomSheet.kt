@@ -3,6 +3,8 @@ package com.example.ui.components
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -34,6 +36,7 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Security
@@ -82,6 +85,7 @@ import androidx.compose.ui.unit.sp
 import com.example.BuildConfig
 import com.example.service.CycleLogEntry
 import com.example.system.AirplaneControlCapability
+import com.example.system.AppUpdateManager
 import com.example.system.UpdateCheckState
 import com.example.ui.MainUiState
 import com.example.ui.theme.CockpitWhite
@@ -269,7 +273,7 @@ private fun PermissionsTabContent(
         )
 
         // Airplane mode control capability card
-        val directReady = uiState.system.capability == AirplaneControlCapability.SECURE_SETTINGS ||
+        val directReady = uiState.system.capability != AirplaneControlCapability.ASSISTED_SETTINGS ||
             uiState.system.capability == AirplaneControlCapability.ROOT_SHELL
         Surface(
             shape = RoundedCornerShape(18.dp),
@@ -293,6 +297,7 @@ private fun PermissionsTabContent(
                     Text(
                         text = when (uiState.system.capability) {
                             AirplaneControlCapability.SECURE_SETTINGS -> "تحكم مباشر: صلاحية النظام مُفعّلة"
+                            AirplaneControlCapability.ACCESSIBILITY -> "التبديل الحقيقي مُفعّل عبر إمكانية الوصول"
                             AirplaneControlCapability.ROOT_SHELL -> "وضع Root مُفعّل للتبديل التلقائي"
                             AirplaneControlCapability.ASSISTED_SETTINGS -> "مطلوب إذن إضافي لتبديل وضع الطائرة تلقائياً"
                         },
@@ -302,7 +307,7 @@ private fun PermissionsTabContent(
                 }
 
                 Text(
-                    text = "بسبب قيود الأمان في Android 4.2+ لا يمكن للتطبيقات العادية تغيير وضع الطائرة تلقائياً دون منح صلاحية WRITE_SECURE_SETTINGS عبر ADB مرة واحدة أو استخدام Root.",
+                    text = "أندرويد ما يسمحش لتطبيق عادي يبدّل وضع الطائرة وحدو. الحل بلا كمبيوتر وبلا Root: فعّل خدمة إمكانية الوصول تاع Ooredoo Net من الزر لتحت، وخلي زر وضع الطائرة ظاهر في اللوحة السريعة (اسحب من الأعلى). التطبيق يضغط على هذاك الزر الحقيقي كل مرة يوصل الوقت اللي خترتو (مثال: كل 5 ثواني يبدّل مرة)، ويتأكد بلي الحالة تبدلت صح. بلا هاذ التفعيل، وبلا ADB ولا Root، التطبيق ما يقدرش يبدّل وحدو وما راحش يدّعي العكس.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = SlateMuted,
                 )
@@ -349,6 +354,31 @@ private fun PermissionsTabContent(
                             )
                         }
                     }
+                }
+
+                Button(
+                    onClick = {
+                        try {
+                            context.startActivity(
+                                Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        } catch (_: Exception) {
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = CrimsonCore),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("open_accessibility_settings_button"),
+                ) {
+                    Text(
+                        if (uiState.system.capability == AirplaneControlCapability.ACCESSIBILITY) {
+                            "إمكانية الوصول مُفعّلة ✓"
+                        } else {
+                            "فعّل إمكانية الوصول باش يبدّل وحدو"
+                        },
+                        color = CockpitWhite,
+                    )
                 }
 
                 OutlinedButton(
@@ -400,7 +430,8 @@ private fun UpdatesTabContent(
     onCheckNow: (String) -> Unit,
     onDownload: (String) -> Unit,
 ) {
-    var draftUrl by remember(feedUrl) { mutableStateOf(feedUrl) }
+    // Locked: always the fixed repository feed, never user-editable.
+    val draftUrl = AppUpdateManager.UPDATE_FEED_URL
 
     Column(
         modifier = Modifier
@@ -451,12 +482,12 @@ private fun UpdatesTabContent(
 
         // Real HTTPS update feed URL input
         Text(
-            text = "رابط التحديثات (GitHub Releases أو JSON)",
+            text = "رابط التحديثات (ثابت ومقفل 🔒)",
             style = MaterialTheme.typography.titleSmall,
             color = CockpitWhite,
         )
         Text(
-            text = "أدخل رابط HTTPS لملف JSON أو GitHub Releases API لفحص التحديثات الجديدة وتنزيلها مباشرة من داخل التطبيق.",
+            text = "الرابط محطوط من عندنا على مستودع mido-mb/Ooredoo-Net وما يتبدّلش. التطبيق يفحص آخر إصدار من تما مباشرة.",
             style = MaterialTheme.typography.bodyMedium,
             color = SlateMuted,
         )
@@ -464,7 +495,12 @@ private fun UpdatesTabContent(
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             OutlinedTextField(
                 value = draftUrl,
-                onValueChange = { draftUrl = it },
+                onValueChange = {},
+                readOnly = true,
+                enabled = false,
+                trailingIcon = {
+                    Icon(Icons.Rounded.Lock, contentDescription = "مقفل", tint = SlateMuted)
+                },
                 placeholder = {
                     Text(
                         text = "https://api.github.com/repos/user/repo/releases/latest",
@@ -505,18 +541,19 @@ private fun UpdatesTabContent(
             }
 
             OutlinedButton(
-                onClick = { onSaveFeedUrl(draftUrl) },
+                onClick = {},
+                enabled = false,
                 border = BorderStroke(1.dp, HairlineBorder),
                 modifier = Modifier.testTag("save_update_url_button"),
             ) {
-                Text("حفظ الرابط", color = CockpitWhite)
+                Text("مقفل 🔒", color = CockpitWhite)
             }
         }
 
         ToggleRowCard(
             icon = Icons.Rounded.SystemUpdate,
             title = "فحص تلقائي عند فتح التطبيق",
-            subtitle = "يبحث تلقائياً عند توفر اتصال بالإنترنت ورابط مُعدّ",
+            subtitle = "يبحث تلقائياً من مستودع mido-mb/Ooredoo-Net عند فتح التطبيق",
             checked = autoCheck,
             onCheckedChange = onToggleAutoCheck,
             testTag = "toggle_auto_update_switch",
