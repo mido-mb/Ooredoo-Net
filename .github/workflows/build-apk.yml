@@ -32,7 +32,7 @@ jobs:
           elif [ -f debug.keystore ]; then
             echo "Reusing stable signing key from CI cache"
           else
-            keytool -genkeypair -v -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Ooredoo Net,O=MIDO,C=DZ"
+            echo "::error::Stable signing key missing (no CI secret and no cache). Refusing to generate a new key that cannot install over the published app."; exit 1
           fi
       - name: Run unit tests (scheduling, failure, restore)
         run: |
